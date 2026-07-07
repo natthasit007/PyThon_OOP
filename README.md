@@ -25,6 +25,12 @@
 | 5 | [Inheritance](#5-inheritance-การสืบทอด) | [`05_inheritance.py`](examples/05_inheritance.py) |
 | 6 | [Polymorphism](#6-polymorphism-พหุสัณฐาน) | [`06_polymorphism.py`](examples/06_polymorphism.py) |
 | 7 | [Encapsulation](#7-encapsulation-การห่อหุ้มข้อมูล) | [`07_encapsulation.py`](examples/07_encapsulation.py) |
+| 8 | [`__str__()` Method](#8-str-method) | [`08_str_method.py`](examples/08_str_method.py) |
+| 9 | [Class Properties](#9-class-properties) | [`09_class_properties.py`](examples/09_class_properties.py) |
+| 10 | [Class & Static Methods](#10-class--static-methods) | [`10_class_and_static_methods.py`](examples/10_class_and_static_methods.py) |
+| 11 | [`pass` Statement](#11-pass-statement) | [`11_pass_statement.py`](examples/11_pass_statement.py) |
+| 12 | [Inner Classes](#12-inner-classes-nested-classes) | [`12_inner_classes.py`](examples/12_inner_classes.py) |
+| 13 | [getattr/hasattr/setattr/delattr](#13-getattr--hasattr--setattr--delattr) | [`13_attribute_functions.py`](examples/13_attribute_functions.py) |
 
 ---
 
@@ -203,6 +209,157 @@ p1 = Person("John", 36)
 print(p1.get_salary())  # 50000
 
 # print(p1.__salary)  # ❌ AttributeError
+```
+
+---
+
+## 8. `__str__()` Method
+
+โดย default เมื่อ `print(object)` ออกมา จะแสดงชื่อ class พร้อมตำแหน่งใน memory ซึ่งไม่มีประโยชน์กับผู้ใช้ทั่วไป การกำหนด `__str__()` ช่วยควบคุมว่าจะแสดงข้อความอะไรแทน
+
+```python
+class Person:
+    def __init__(self, name, age):
+        self.name = name
+        self.age = age
+
+    def __str__(self):
+        return f"{self.name}({self.age})"
+
+p1 = Person("John", 36)
+print(p1)  # John(36)
+```
+
+> ไม่มี `__str__()` จะได้ผลลัพธ์ประมาณ `<__main__.Person object at 0x...>`
+
+---
+
+## 9. Class Properties
+
+Properties แบ่งเป็น 2 แบบ:
+
+| ประเภท | ลักษณะ |
+|--------|--------|
+| **Instance property** | กำหนดผ่าน `self` แต่ละ object มีค่าของตัวเอง แยกจากกัน |
+| **Class property** | กำหนดไว้ที่ตัว class เอง ใช้ร่วมกันทุก object (ถ้าไม่ถูก override) |
+
+```python
+class Car:
+    wheels = 4  # class property
+
+    def __init__(self, brand):
+        self.brand = brand  # instance property
+
+car1 = Car("Toyota")
+car2 = Car("Honda")
+print(car1.wheels, car2.wheels)  # 4 4
+
+Car.wheels = 6          # เปลี่ยนผ่านชื่อ class -> มีผลกับทุก object
+print(car1.wheels, car2.wheels)  # 6 6
+
+car1.wheels = 3         # กำหนดผ่าน instance -> กระทบแค่ object นั้น
+print(car1.wheels, car2.wheels)  # 3 6
+```
+
+---
+
+## 10. Class & Static Methods
+
+| ประเภท | Decorator | Parameter แรก | ใช้เมื่อไหร่ |
+|--------|-----------|----------------|--------------|
+| Instance method | (ไม่ต้องมี) | `self` | ทำงานกับข้อมูลของ object นั้นๆ |
+| Class method | `@classmethod` | `cls` | ทำงานกับ class โดยรวม เช่น นับจำนวน object |
+| Static method | `@staticmethod` | ไม่มี | ฟังก์ชัน utility ที่เกี่ยวกับ class แต่ไม่พึ่งข้อมูล object/class |
+
+```python
+class Person:
+    population = 0
+
+    def __init__(self, name):
+        self.name = name
+        Person.population += 1
+
+    def greet(self):
+        print(f"Hello, my name is {self.name}")
+
+    @classmethod
+    def get_population(cls):
+        return cls.population
+
+    @staticmethod
+    def is_adult(age):
+        return age >= 18
+
+p1 = Person("John")
+p2 = Person("Anna")
+
+p1.greet()                      # Hello, my name is John
+print(Person.get_population())  # 2
+print(Person.is_adult(20))      # True
+```
+
+---
+
+## 11. `pass` Statement
+
+class definitions ห้ามเป็นค่าว่างเปล่า ถ้ายังไม่มีเนื้อหาข้างใน (เช่น จะมาเติมทีหลัง) ให้ใช้ `pass` เพื่อไม่ให้เกิด error
+
+```python
+class Person:
+    pass
+
+p1 = Person()
+print(p1)  # ใช้งานได้ปกติ แม้ยังไม่มี property หรือ method ใดๆ
+```
+
+---
+
+## 12. Inner Classes (Nested Classes)
+
+Inner class คือ class ที่ถูกประกาศอยู่ **ภายใน** class อื่น เหมาะสำหรับจัดกลุ่ม class ย่อยที่ผูกติดกับ class แม่แน่นแฟ้น และไม่ค่อยถูกใช้แยกเดี่ยวๆ
+
+```python
+class Car:
+    def __init__(self, brand):
+        self.brand = brand
+        self.engine = self.Engine()  # สร้าง inner class ตอน init
+
+    def start(self):
+        print(f"{self.brand}: ", end="")
+        self.engine.ignite()
+
+    class Engine:
+        def ignite(self):
+            print("Engine started!")
+
+car = Car("Toyota")
+car.start()  # Toyota: Engine started!
+```
+
+> ต้องสร้าง object ของ outer class ก่อน แล้วจึงเข้าถึง inner class ผ่านมันได้ (`outer.Inner()`)
+
+---
+
+## 13. `getattr` / `hasattr` / `setattr` / `delattr`
+
+ฟังก์ชัน built-in สำหรับจัดการ attribute ของ object แบบ dynamic โดยไม่ต้องเขียน `object.attribute` ตรงๆ มีประโยชน์เมื่อชื่อ attribute เป็นตัวแปรที่กำหนดตอนรันไทม์
+
+```python
+class Person:
+    def __init__(self, name, age):
+        self.name = name
+        self.age = age
+
+p1 = Person("John", 36)
+
+getattr(p1, "name")               # "John"
+getattr(p1, "email", "N/A")       # "N/A" (ไม่มี attribute นี้ จึงคืนค่า default)
+
+hasattr(p1, "age")                # True
+hasattr(p1, "email")              # False
+
+setattr(p1, "email", "john@example.com")  # สร้าง/กำหนด attribute ใหม่
+delattr(p1, "email")              # ลบ attribute ออกจาก object
 ```
 
 ---
